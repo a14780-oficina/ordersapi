@@ -24,3 +24,6 @@ alembic revision --autogenerate -m "nome_migracao"
 
 # Executar a migração 
 alembic upgrade head
+
+# dependencias 
+# e uma funcao que vai ser passada como parametro para outra funcao 
