@@ -4,7 +4,11 @@ from dotenv import load_dotenv
 import os 
 
 load_dotenv() #CArrega todas as variaveis de ambiente do ficheiro .env para o sistema operativo
-SECRET_KEY = os.getenv("SECRET_KEY")    
+SECRET_KEY = os.getenv("SECRET_KEY")   
+ALGORITHM = os.getenv("ALGORITHM") 
+
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+
 CRYPT_CONTEXT = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 

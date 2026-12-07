@@ -1,9 +1,13 @@
+import email
+
 from fastapi import APIRouter, Depends, HTTPException 
 from models import User, db
 from sqlalchemy.orm import sessionmaker
 from dependencies import get_session    
-from main import CRYPT_CONTEXT
-from schemas import UserSchema
+from main import CRYPT_CONTEXT, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
+from schemas import UserSchema, LoginSchema
+from jose import jwt, JWTError
+from datetime import datetime, timedelta, timezone
 
 auth_router = APIRouter(prefix="/auth",tags=["auth"])
 
@@ -11,11 +15,25 @@ auth_router = APIRouter(prefix="/auth",tags=["auth"])
 async def index():
     return { "message": "Auth router begins here"}
 
+def create_token(user_id: int):
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    dic_info = {"sub": user_id, "exp": expire}
+    encoded_jwt = jwt.encode(dic_info, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+def authenticate_user(email: str, password: str, session = Depends(get_session)):
+    user = session.query(User).filter(User.email==email).first()
+    
+    if not user: 
+        return False 
+    elif not CRYPT_CONTEXT.verify(password, user.password):
+        return False
+    return True   
+    
+
 @auth_router.post("/register")
 async def register(u: UserSchema, session = Depends(get_session)):
     
-
-
     # Saber se já tenho na tabela de utilizadores um utilizador
     # com este email
     user = session.query(User).filter(User.email==u.email).first()
@@ -28,3 +46,12 @@ async def register(u: UserSchema, session = Depends(get_session)):
         session.add(new_user)
         session.commit()
         return { "message": "User registered with success" }
+    
+@auth_router.post("/login")
+async def login(data_login: LoginSchema, session = Depends(get_session)):
+    user = authenticate_user(data_login.email, data_login.password, session)
+    if not user:
+        raise HTTPException(status_code=400, detail="Incorrect email or password")
+    else: 
+        access_token = create_token(user.id)
+        return { "access_token": access_token, "token_type": "Bearer" }, 200
